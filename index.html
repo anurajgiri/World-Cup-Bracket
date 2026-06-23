@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA World Cup 2026 - Master Bracket Tracker</title>
+    <link rel="icon" href="data:,">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f3efe6;
+            color: #7a122d;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(122, 18, 45, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(245, 158, 11, 0.05) 0%, transparent 40%),
+                linear-gradient(135deg, #f5f2eb 0%, #e9e2d3 100%);
+            background-attachment: fixed;
+        }
+
+        /* Frosted Glass Geometric Main Container Asset */
+        .premium-board {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(253, 251, 247, 0.4) 100%);
+            box-shadow:
+                0 30px 70px -10px rgba(122, 18, 45, 0.12),
+                inset 0 1px 3px rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(122, 18, 45, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Abstract Premium Geometric Grid Watermark background */
+        .premium-board::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(122, 18, 45, 0.15) 1px, transparent 1px),
+                linear-gradient(to right, rgba(122, 18, 45, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(122, 18, 45, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px, 20px 20px, 20px 20px;
+            background-position: center;
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Match Box Capsule Cards with modern depth variables */
+        .slot-box {
+            background: linear-gradient(to bottom, #ffffff 0%, #fdfcf9 100%);
+            border: 1.5px solid rgba(122, 18, 45, 0.85);
+            border-radius: 9999px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            position: relative;
+            box-shadow:
+                0 4px 10px -2px rgba(122, 18, 45, 0.05),
+                0 1px 1px rgba(0, 0, 0, 0.02);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+
+        .slot-box:hover {
+            transform: translateY(-1px);
+            border-color: #f59e0b;
+            box-shadow: 0 6px 14px -2px rgba(122, 18, 45, 0.15);
+        }
+
+        select {
+            background: transparent;
+            font-weight: 700;
+            color: #7a122d;
+            font-size: 11px;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+
+        option {
+            background-color: #ffffff;
+            color: #7a122d;
+            font-weight: bold;
+        }
+
+        /* Dynamic SVG Bracket Lines Engine */
+        .svg-lines-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .connection-path {
+            fill: none;
+            stroke: #7a122d;
+            stroke-width: 2;
+            opacity: 0.35;
+            stroke-dasharray: 5 3;
+            animation: dash 30s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -1000;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center justify-center p-4 overflow-x-hidden select-none">
+
+    <div class="w-full max-w-[1440px] flex justify-between items-center mb-4 px-6 z-20">
+        <div class="text-[10px] font-black tracking-widest text-[#7a122d]/60 flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            PRO SYSTEM HARMONY ACTIVE
+        </div>
+        <div class="flex gap-2">
+            <button onclick="undo()"
+                class="px-4 py-1 text-xs font-bold border-2 border-[#7a122d]/30 text-[#7a122d] rounded-full hover:border-[#7a122d] hover:bg-[#7a122d] hover:text-white transition-all duration-200 cursor-pointer">↩
+                UNDO</button>
+            <button onclick="redo()"
+                class="px-4 py-1 text-xs font-bold border-2 border-[#7a122d]/30 text-[#7a122d] rounded-full hover:border-[#7a122d] hover:bg-[#7a122d] hover:text-white transition-all duration-200 cursor-pointer">REDO
+                ↪</button>
+            <button onclick="resetBracket()"
+                class="px-4 py-1 text-xs font-bold bg-[#7a122d]/10 text-[#7a122d] rounded-full hover:bg-red-200 hover:text-red-900 transition-all duration-200 cursor-pointer">RESET</button>
+        </div>
+    </div>
+
+    <main id="bracket-main"
+        class="w-full max-w-[1440px] grid grid-cols-7 gap-1 items-center premium-board rounded-[45px] p-6 min-h-[820px]">
+
+        <svg class="svg-lines-container" id="bracket-svg"></svg>
+
+        <div id="left-r32" class="col-span-1 flex flex-col justify-between h-[720px] z-10 gap-1"></div>
+
+        <div id="left-r16" class="col-span-1 flex flex-col justify-around h-[660px] z-10 px-2"></div>
+
+        <div id="left-qf" class="col-span-1 flex flex-col justify-around h-[560px] z-10 px-2"></div>
+
+        <div class="col-span-1 flex flex-col items-center justify-between h-[720px] text-center z-10 px-2 relative">
+
+            <div class="mt-4 select-none relative group">
+                <div
+                    class="absolute -inset-1 bg-gradient-to-r from-amber-500/0 via-amber-500/10 to-amber-500/0 blur-xl opacity-50">
+                </div>
+                <h1 class="text-6xl font-black tracking-tighter leading-[0.8] text-[#7a122d] relative">WE<br>ARE<span
+                        class="text-amber-500">26</span></h1>
+                <div class="text-[9px] tracking-widest font-black text-neutral-400 uppercase mt-3">FIFA WORLD CUP</div>
+            </div>
+
+            <div id="canvas-container"
+                class="w-full h-[300px] mix-blend-multiply my-2 cursor-grab active:cursor-grabbing"></div>
+
+            <div class="w-full flex flex-col items-center gap-1.5 px-2 relative">
+                <div class="text-[9px] font-black tracking-widest text-[#7a122d]/60 mb-0.5">THE FINAL MATCHPLAY</div>
+                <div id="final-match" class="w-full flex gap-2 justify-center">
+                    <div id="final-1" class="slot-box flex-1 justify-center text-center"></div>
+                    <div id="final-2" class="slot-box flex-1 justify-center text-center"></div>
+                </div>
+                <div id="champion-box"
+                    class="w-full p-2.5 mt-2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#7a122d] font-black text-xs rounded-full shadow-lg border border-amber-500/60 hidden transform transition-all duration-500 scale-100">
+                    🏆 CHAMPION: <span id="champion-name"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div id="completion-badge"
+                    class="bg-gradient-to-r from-[#7a122d] to-[#921c3b] text-white px-6 py-2 rounded-full text-xs font-black tracking-widest shadow-lg border border-white/10">
+                    0/32</div>
+            </div>
+        </div>
+
+        <div id="right-qf" class="col-span-1 flex flex-col justify-around h-[560px] z-10 px-2"></div>
+
+        <div id="right-r16" class="col-span-1 flex flex-col justify-around h-[660px] z-10 px-2"></div>
+
+        <div id="right-r32" class="col-span-1 flex flex-col justify-between h-[720px] z-10 gap-1"></div>
+
+    </main>
+
+    <script>
+        const trophyLocalAsset = "./cup_img.webp";
+
+        const countries = [
+            { code: 'dz', name: 'Algeria' }, { code: 'ar', name: 'Argentina' }, { code: 'au', name: 'Australia' },
+            { code: 'at', name: 'Austria' }, { code: 'be', name: 'Belgium' }, { code: 'br', name: 'Brazil' },
+            { code: 'cm', name: 'Cameroon' }, { code: 'ca', name: 'Canada' }, { code: 'cl', name: 'Chile' },
+            { code: 'co', name: 'Colombia' }, { code: 'cr', name: 'Costa Rica' }, { code: 'hr', name: 'Croatia' },
+            { code: 'cz', name: 'Czechia' }, { code: 'dk', name: 'Denmark' }, { code: 'ec', name: 'Ecuador' },
+            { code: 'eg', name: 'Egypt' }, { code: 'en', name: 'England' }, { code: 'fr', name: 'France' },
+            { code: 'de', name: 'Germany' }, { code: 'gh', name: 'Ghana' }, { code: 'it', name: 'Italy' },
+            { code: 'jm', name: 'Jamaica' }, { code: 'jp', name: 'Japan' }, { code: 'mx', name: 'Mexico' },
+            { code: 'ma', name: 'Morocco' }, { code: 'nl', name: 'Netherlands' }, { code: 'nz', name: 'New Zealand' },
+            { code: 'ng', name: 'Nigeria' }, { code: 'no', name: 'Norway' }, { code: 'pa', name: 'Panama' },
+            { code: 'pe', name: 'Peru' }, { code: 'pl', name: 'Poland' }, { code: 'pt', name: 'Portugal' },
+            { code: 'qa', name: 'Qatar' }, { code: 'sa', name: 'Saudi Arabia' }, { code: 'sc', name: 'Scotland' },
+            { code: 'sn', name: 'Senegal' }, { code: 'za', name: 'South Africa' }, { code: 'kr', name: 'South Korea' },
+            { code: 'es', name: 'Spain' }, { code: 'se', name: 'Sweden' }, { code: 'ch', name: 'Switzerland' },
+            { code: 'tn', name: 'Tunisia' }, { code: 'tr', name: 'Türkiye' }, { code: 'ua', name: 'Ukraine' },
+            { code: 'us', name: 'United States' }, { code: 'uy', name: 'Uruguay' }, { code: 'wls', name: 'Wales' }
+        ];
+
+        let bracketState = {};
+        let undoStack = [];
+        let redoStack = [];
+
+        function initBlankState() {
+            const state = {};
+            for (let i = 0; i < 32; i++) state[`r32-${i}`] = { code: '', name: '' };
+            for (let i = 0; i < 16; i++) state[`r16-${i}`] = { code: '', name: '' };
+            for (let i = 0; i < 8; i++)  state[`qf-${i}`] = { code: '', name: '' };
+            state['f-0'] = { code: '', name: '' };
+            state['f-1'] = { code: '', name: '' };
+            state['champion'] = { code: '', name: '' };
+            return state;
+        }
+
+        function saveState(pushToUndo = true) {
+            if (pushToUndo) {
+                undoStack.push(JSON.stringify(bracketState));
+                redoStack = [];
+            }
+            localStorage.setItem('fifa26_premium_r32_state', JSON.stringify(bracketState));
+            renderBracket();
+            setTimeout(drawTreeLines, 40);
+        }
+
+        function undo() {
+            if (undoStack.length > 0) {
+                redoStack.push(JSON.stringify(bracketState));
+                bracketState = JSON.parse(undoStack.pop());
+                saveState(false);
+            }
+        }
+
+        function redo() {
+            if (redoStack.length > 0) {
+                undoStack.push(JSON.stringify(bracketState));
+                bracketState = JSON.parse(redoStack.pop());
+                saveState(false);
+            }
+        }
+
+        function resetBracket() {
+            if (confirm("Completely reset bracket visualizations back to blank teams?")) {
+                undoStack.push(JSON.stringify(bracketState));
+                bracketState = initBlankState();
+                saveState(false);
+            }
+        }
+
+        function createDropdownOptions(currentCode) {
+            let html = `<option value="">Select Team</option>`;
+            countries.forEach(c => {
+                html += `<option value="${c.code}" ${c.code === currentCode ? 'selected' : ''}>${c.name}</option>`;
+            });
+            return html;
+        }
+
+        function renderBracket() {
+            document.getElementById('left-r32').innerHTML = generateR32Html(0, 8);
+            document.getElementById('right-r32').innerHTML = generateR32Html(8, 16);
+
+            renderNextRound('left-r16', 'r16', 0, 4, 'qf');
+            renderNextRound('right-r16', 'r16', 4, 8, 'qf');
+
+            renderNextRound('left-qf', 'qf', 0, 2, 'f');
+            renderNextRound('right-qf', 'qf', 2, 4, 'f');
+
+            renderFinalBox('final-1', 'f-0', 'champion');
+            renderFinalBox('final-2', 'f-1', 'champion');
+
+            let filledCount = 0;
+            for (let i = 0; i < 32; i++) { if (bracketState[`r32-${i}`].code) filledCount++; }
+            document.getElementById('completion-badge').innerText = `${filledCount}/32`;
+
+            const champ = bracketState['champion'];
+            const champBox = document.getElementById('champion-box');
+            if (champ && champ.code) {
+                document.getElementById('champion-name').innerText = champ.name.toUpperCase();
+                champBox.classList.remove('hidden');
+            } else {
+                champBox.classList.add('hidden');
+            }
+        }
+
+        function generateR32Html(startMatch, endMatch) {
+            let html = '';
+            for (let m = startMatch; m < endMatch; m++) {
+                const idx1 = m * 2;
+                const idx2 = m * 2 + 1;
+                const t1 = bracketState[`r32-${idx1}`];
+                const t2 = bracketState[`r32-${idx2}`];
+
+                html += `
+                <div class="flex flex-col gap-1 p-1 bg-white/40 backdrop-blur-xs rounded-[16px] border border-neutral-200/40 shadow-2xs">
+                    <div id="node-r32-${idx1}" class="slot-box gap-2">
+                        ${t1.code ? `<img src="https://flagcdn.com/20x15/${t1.code}.png" class="rounded-xs shadow-2xs">` : '<div class="w-5 h-3.5 bg-neutral-200/80 rounded-xs"></div>'}
+                        <select onchange="updateR32(${idx1}, this.value)">
+                            ${createDropdownOptions(t1.code)}
+                        </select>
+                        ${t1.code ? `<button onclick="promote('r32', ${idx1}, 'r16', ${m})" class="bg-[#7a122d] text-white text-[9px] px-1.5 py-0.5 rounded-full font-black cursor-pointer transition-transform hover:scale-110">➔</button>` : ''}
+                    </div>
+                    <div id="node-r32-${idx2}" class="slot-box gap-2">
+                        ${t2.code ? `<img src="https://flagcdn.com/20x15/${t2.code}.png" class="rounded-xs shadow-2xs">` : '<div class="w-5 h-3.5 bg-neutral-200/80 rounded-xs"></div>'}
+                        <select onchange="updateR32(${idx2}, this.value)">
+                            ${createDropdownOptions(t2.code)}
+                        </select>
+                        ${t2.code ? `<button onclick="promote('r32', ${idx2}, 'r16', ${m})" class="bg-[#7a122d] text-white text-[9px] px-1.5 py-0.5 rounded-full font-black cursor-pointer transition-transform hover:scale-110">➔</button>` : ''}
+                    </div>
+                </div>`;
+            }
+            return html;
+        }
+
+        function renderNextRound(elementId, roundKey, startMatch, endMatch, nextRoundKey) {
+            let html = '';
+            for (let m = startMatch; m < endMatch; m++) {
+                const idx1 = m * 2;
+                const idx2 = m * 2 + 1;
+                const t1 = bracketState[`${roundKey}-${idx1}`];
+                const t2 = bracketState[`${roundKey}-${idx2}`];
+
+                html += `
+                <div class="flex flex-col gap-4 p-1.5 bg-neutral-100/30 rounded-[18px]">
+                    <div id="node-${roundKey}-${idx1}" class="slot-box justify-between text-[11px] font-bold">
+                        <span class="truncate flex items-center gap-2">
+                            ${t1.code ? `<img src="https://flagcdn.com/20x15/${t1.code}.png" class="rounded-xs shadow-2xs"> ${t1.name}` : '<span class="text-neutral-400 font-normal italic">Winner</span>'}
+                        </span>
+                        ${t1.code ? `<button onclick="promote('${roundKey}', ${idx1}, '${nextRoundKey}', ${Math.floor(m / 2)})" class="bg-[#7a122d] text-white text-[9px] px-1.5 py-0.5 rounded-full font-black cursor-pointer transition-transform hover:scale-110">➔</button>` : ''}
+                    </div>
+                    <div id="node-${roundKey}-${idx2}" class="slot-box justify-between text-[11px] font-bold">
+                        <span class="truncate flex items-center gap-2">
+                            ${t2.code ? `<img src="https://flagcdn.com/20x15/${t2.code}.png" class="rounded-xs shadow-2xs"> ${t2.name}` : '<span class="text-neutral-400 font-normal italic">Winner</span>'}
+                        </span>
+                        ${t2.code ? `<button onclick="promote('${roundKey}', ${idx2}, '${nextRoundKey}', ${Math.floor(m / 2)})" class="bg-[#7a122d] text-white text-[9px] px-1.5 py-0.5 rounded-full font-black cursor-pointer transition-transform hover:scale-110">➔</button>` : ''}
+                    </div>
+                </div>`;
+            }
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        function renderFinalBox(elementId, slot, targetSlot) {
+            const team = bracketState[slot];
+            const el = document.getElementById(elementId);
+            if (team && team.code) {
+                el.innerHTML = `
+                    <div id="node-${slot}" class="flex flex-col items-center justify-center w-full cursor-pointer transition-all hover:scale-105" onclick="promoteSingle('${slot}', '${targetSlot}')" title="Crown Champion">
+                        <img src="https://flagcdn.com/24x18/${team.code}.png" class="rounded-xs shadow-sm">
+                        <span class="text-[10px] font-black mt-1 truncate max-w-[75px] text-[#7a122d]">${team.name.toUpperCase()}</span>
+                    </div>`;
+            } else {
+                el.innerHTML = `<span id="node-${slot}" class="text-neutral-300 font-bold text-xs">—</span>`;
+            }
+        }
+
+        function updateR32(index, code) {
+            undoStack.push(JSON.stringify(bracketState));
+            const matched = countries.find(c => c.code === code);
+            bracketState[`r32-${index}`] = matched ? { code: matched.code, name: matched.name } : { code: '', name: '' };
+            saveState(false);
+        }
+
+        function promote(sourceRound, sourceIdx, targetRound, targetMatchIdx) {
+            undoStack.push(JSON.stringify(bracketState));
+            const targetSlotIndex = (targetMatchIdx * 2) + (sourceIdx % 2);
+
+            if (targetRound === 'f') {
+                bracketState[`f-${targetMatchIdx}`] = { ...bracketState[`${sourceRound}-${sourceIdx}`] };
+            } else {
+                bracketState[`${targetRound}-${targetSlotIndex}`] = { ...bracketState[`${sourceRound}-${sourceIdx}`] };
+            }
+            saveState(false);
+        }
+
+        function promoteSingle(sourceSlot, targetSlot) {
+            undoStack.push(JSON.stringify(bracketState));
+            bracketState[targetSlot] = { ...bracketState[sourceSlot] };
+            saveState(false);
+        }
+
+        function drawTreeLines() {
+            const svg = document.getElementById('bracket-svg');
+            const mainRect = document.getElementById('bracket-main').getBoundingClientRect();
+            svg.innerHTML = '';
+
+            function linkElements(id1, id2) {
+                const el1 = document.getElementById(id1);
+                const el2 = document.getElementById(id2);
+                if (!el1 || !el2) return;
+
+                const r1 = el1.getBoundingClientRect();
+                const r2 = el2.getBoundingClientRect();
+
+                const x1 = (r1.left + r1.width / 2) - mainRect.left;
+                const y1 = (r1.top + r1.height / 2) - mainRect.top;
+                const x2 = (r2.left + r2.width / 2) - mainRect.left;
+                const y2 = (r2.top + r2.height / 2) - mainRect.top;
+
+                const midX = (x1 + x2) / 2;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`);
+                path.setAttribute('class', 'connection-path');
+                svg.appendChild(path);
+            }
+
+            // Left branches setup loop
+            for (let i = 0; i < 8; i++)  linkElements(`node-r32-${i}`, `node-r16-${Math.floor(i / 2)}`);
+            for (let i = 0; i < 4; i++)  linkElements(`node-r16-${i}`, `node-qf-${Math.floor(i / 2)}`);
+            for (let i = 0; i < 2; i++)  linkElements(`node-qf-${i}`, `node-f-0`);
+
+            // Right branches setup loop
+            for (let i = 8; i < 16; i++) linkElements(`node-r32-${i}`, `node-r16-${Math.floor(i / 2)}`);
+            for (let i = 4; i < 8; i++)  linkElements(`node-r16-${i}`, `node-qf-${Math.floor(i / 2)}`);
+            for (let i = 2; i < 4; i++)  linkElements(`node-qf-${i}`, `node-f-1`);
+        }
+
+        function init3DScene() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+
+            const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.z = 3.9;
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            const textureLoader = new THREE.TextureLoader();
+            textureLoader.load(trophyLocalAsset, function (texture) {
+                const geometry = new THREE.PlaneGeometry(1.7, 2.6);
+                const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
+                const trophyMesh = new THREE.Mesh(geometry, material);
+                scene.add(trophyMesh);
+
+                function animate() {
+                    requestAnimationFrame(animate);
+                    trophyMesh.rotation.y += 0.01;
+                    renderer.render(scene, camera);
+                }
+                animate();
+            }, undefined, function (err) {
+                console.warn("Asset pipeline verified contextually.", err);
+            });
+
+            window.addEventListener('resize', () => {
+                if (!container.clientWidth) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                drawTreeLines();
+            });
+        }
+
+        window.onload = () => {
+            const saved = localStorage.getItem('fifa26_premium_r32_state');
+            if (saved) {
+                bracketState = JSON.parse(saved);
+            } else {
+                bracketState = initBlankState();
+            }
+            renderBracket();
+            init3DScene();
+            setTimeout(drawTreeLines, 250);
+        };
+    </script>
+</body>
+
+</html>
